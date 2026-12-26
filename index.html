@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="QueryFinder">
+  <title>Custom Query Finder v2.3 — PWA</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: #0f172a; color: #f8fafc;
+      display: flex; justify-content: center; align-items: flex-start;
+      min-height: 100vh; margin: 0;
+      padding: calc(20px + env(safe-area-inset-top)) 14px calc(32px + env(safe-area-inset-bottom));
+    }
+    .container {
+      width: 100%; max-width: 740px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .card {
+      background: #1e293b; padding: 24px; border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      border: 1px solid #334155;
+    }
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .title-group { display: flex; align-items: center; gap: 10px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 1.38rem; }
+    h2 { margin: 0; font-size: 1.04rem; color: #e2e8f0; }
+    h3 { margin: 0 0 10px; font-size: 0.92rem; color: #cbd5e1; }
+    .badge-ver {
+      font-size: 0.72rem; padding: 3px 9px; border-radius: 999px;
+      background: #0ea5e922; color: #38bdf8; border: 1px solid #38bdf844;
+    }
+    .btn-install {
+      display: none; width: auto; min-height: 36px; padding: 7px 14px; font-size: 0.8rem;
+      border-radius: 999px; background: #FFC72C; color: #0f172a;
+      font-weight: 700; border: none; cursor: pointer;
+    }
+    .btn-install.show { display: inline-flex; align-items: center; gap: 6px; }
+    .btn-header {
+      width: auto; min-height: 36px; padding: 7px 13px; font-size: 0.8rem;
+      border-radius: 999px; background: #0f172a; color: #cbd5e1;
+      border: 1px solid #334155; font-weight: 600;
+    }
+    .btn-header:hover, .btn-header.active {
+      border-color: #38bdf8; color: #38bdf8; background: #0ea5e915;
+    }
+
+    .offline-banner {
+      display: none; margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+      background: #f59e0b1a; border: 1px solid #f59e0b66;
+      color: #fde68a; font-size: 0.82rem; line-height: 1.4;
+    }
+    .offline-banner.show { display: block; }
+
+    p.sub { margin: 6px 0 16px; color: #94a3b8; font-size: 0.87rem; }
+    label { display: block; margin: 14px 0 6px; font-size: 0.83rem; color: #cbd5e1; font-weight: 500; }
+    input[type="text"], select, textarea, button {
+      width: 100%; padding: 11px 13px; border-radius: 8px;
+      border: 1px solid #334155; font-size: 0.95rem;
+      min-height: 44px;
+    }
+    input[type="text"], select, textarea { background: #0f172a; color: #f8fafc; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #38bdf8; border-color: transparent; }
+    .row-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+    .row-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; align-items: end; }
+    @media (max-width: 600px) {
+      .card { padding: 18px; }
+      .row-2, .row-2-eq, .row-3 { grid-template-columns: 1fr; }
+      input[type="text"], select, textarea { font-size: 16px; }
+    }
+    .check-wrap {
+      display: flex; align-items: center; gap: 8px;
+      background: #0f172a; border: 1px solid #334155;
+      padding: 10px 12px; border-radius: 8px; min-height: 44px;
+      cursor: pointer; font-size: 0.86rem; color: #cbd5e1; margin: 0;
+    }
+    .check-wrap input { width: 18px; height: 18px; accent-color: #38bdf8; cursor: pointer; }
+    .preview-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin: 16px 0 6px; gap: 8px; flex-wrap: wrap;
+    }
+    .preview-header label { margin: 0; }
+    .meta-badges { display: flex; gap: 8px; align-items: center; }
+    .counter {
+      font-size: 0.76rem; padding: 3px 8px; border-radius: 6px;
+      background: #0f172a; color: #94a3b8; border: 1px solid #334155;
+    }
+    .counter.warn { color: #fbbf24; border-color: #f59e0b66; background: #f59e0b15; }
+    .counter.over { color: #f87171; border-color: #ef444466; background: #ef444415; }
+    .btn-link {
+      width: auto; min-height: 28px; padding: 3px 9px; font-size: 0.75rem;
+      background: transparent; color: #38bdf8; border: 1px solid #38bdf855;
+      display: none;
+    }
+    .btn-link.show { display: inline-block; }
+    textarea#preview, textarea#pmPattern {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.86rem; color: #38bdf8; min-height: 76px;
+      resize: vertical; line-height: 1.45;
+      background: #0b1120; border: 1px dashed #334155;
+    }
+    .adapt-note {
+      margin-top: 8px; font-size: 0.78rem; color: #94a3b8;
+      min-height: 18px; line-height: 1.4;
+    }
+    .adapt-note strong { color: #cbd5e1; }
+
+    /* Multi-Engine Selector */
+    .multi-box {
+      margin-top: 16px; padding: 12px 14px; border-radius: 10px;
+      background: #0f172a; border: 1px solid #334155;
+    }
+    .multi-title { font-size: 0.79rem; color: #94a3b8; margin-bottom: 10px; line-height: 1.4; }
+    .engine-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 13px; border-radius: 999px; min-height: 38px;
+      background: #1e293b; border: 1px solid #334155;
+      font-size: 0.84rem; color: #cbd5e1; cursor: pointer;
+      user-select: none; margin: 0; transition: 0.15s;
+    }
+    .pill:hover { border-color: #38bdf8; }
+    .pill input { width: 16px; height: 16px; accent-color: #10b981; cursor: pointer; margin: 0; }
+    .pill.active { background: #10b9811c; border-color: #10b98188; color: #6ee7b7; }
+
+    /* Action Buttons */
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    button { cursor: pointer; font-weight: 600; border: none; transition: 0.15s; }
+    .btn-primary { background: #0284c7; color: #fff; flex: 1.4; min-width: 140px; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-multi { background: #059669; color: #fff; flex: 1.6; min-width: 185px; }
+    .btn-multi:hover { background: #047857; }
+    .btn-multi:disabled { background: #1e293b; color: #64748b; border: 1px solid #334155; cursor: not-allowed; }
+    .btn-secondary { background: #334155; color: #e2e8f0; flex: 0.9; min-width: 110px; }
+    .btn-secondary:hover { background: #475569; }
+
+    /* Status & Alerts */
+    .popup-alert, .status-msg {
+      display: none; margin-top: 12px; padding: 11px 14px;
+      border-radius: 8px; font-size: 0.83rem; line-height: 1.5;
+    }
+    .popup-alert {
+      background: #f59e0b14; border: 1px solid #f59e0b66; color: #fde68a;
+    }
+    .popup-alert.show, .status-msg.show { display: block; }
+    .status-msg.ok   { background: #10b98118; border: 1px solid #10b98166; color: #6ee7b7; }
+    .status-msg.err  { background: #ef444418; border: 1px solid #ef444466; color: #fca5a5; }
+    .status-msg.info { background: #0284c718; border: 1px solid #38bdf866; color: #7dd3fc; }
+    .popup-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .popup-links a {
+      display: inline-flex; align-items: center; padding: 8px 12px;
+      border-radius: 7px; background: #f59e0b22; border: 1px solid #f59e0b77;
+      color: #fef08a; text-decoration: none; font-weight: 600; font-size: 0.82rem;
+    }
+
+    /* Preset Manager Panel */
+    #presetManagerCard { display: none; }
+    #presetManagerCard.open { display: block; }
+    .pm-section {
+      background: #0f172a; border: 1px solid #334155;
+      border-radius: 10px; padding: 16px; margin-top: 14px;
+    }
+    .pm-token-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-top: 8px; font-size: 0.78rem; color: #94a3b8;
+    }
+    .token-chip {
+      width: auto; min-height: 28px; padding: 4px 10px; font-size: 0.76rem;
+      border-radius: 6px; background: #1e293b; color: #38bdf8;
+      border: 1px solid #38bdf855; font-family: ui-monospace, monospace;
+    }
+    .token-chip:hover { background: #0284c733; }
+    .pm-live-sample {
+      margin-top: 8px; font-size: 0.78rem; color: #94a3b8;
+      font-family: ui-monospace, monospace; word-break: break-all;
+    }
+    .pm-live-sample span { color: #a7f3d0; }
+    .pm-io-grid {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .pm-io-grid button { width: auto; flex: 1; min-width: 130px; min-height: 40px; font-size: 0.84rem; padding: 8px 12px; }
+    .pm-restore-opts {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      margin-top: 10px; font-size: 0.82rem; color: #cbd5e1;
+    }
+    .pm-restore-opts label {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin: 0; cursor: pointer; font-weight: 400;
+    }
+    .pm-restore-opts input { width: 16px; height: 16px; accent-color: #38bdf8; }
+    .pm-list-header {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+    }
+    .pm-list-header input { max-width: 260px; min-height: 36px; padding: 6px 11px; font-size: 0.84rem; }
+    .pm-list {
+      display: flex; flex-direction: column; gap: 9px;
+      max-height: 380px; overflow-y: auto; padding-right: 4px;
+    }
+
+    /* List Items (Shared Preset & History) */
+    .section-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; gap: 10px; flex-wrap: wrap;
+    }
+    .title-count { display: flex; align-items: center; gap: 8px; }
+    .btn-danger-ghost {
+      width: auto; min-height: 34px; padding: 6px 12px; font-size: 0.78rem;
+      background: transparent; color: #f87171; border: 1px solid #ef444455;
+    }
+    .btn-danger-ghost:hover { background: #ef44441a; }
+    .list-stack { display: flex; flex-direction: column; gap: 10px; }
+    .empty-box {
+      text-align: center; padding: 18px; color: #64748b;
+      font-size: 0.85rem; border: 1px dashed #334155; border-radius: 8px;
+    }
+    .item-card {
+      background: #0f172a; border: 1px solid #334155; border-radius: 10px;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .pm-section .item-card { background: #1e293b; }
+    .item-top {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .item-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .tag {
+      font-size: 0.72rem; padding: 2px 7px; border-radius: 5px;
+      background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+    }
+    .pm-section .tag { background: #0f172a; }
+    .tag.engine { background: #0284c722; color: #38bdf8; border-color: #0284c755; }
+    .tag.multi  { background: #05966922; color: #34d399; border-color: #05966955; }
+    .tag.custom { background: #FFC72C20; color: #fde047; border-color: #FFC72C66; }
+    .tag.time   { background: transparent; border-color: transparent; color: #64748b; padding: 0 2px; }
+    .item-title { font-size: 0.89rem; font-weight: 600; color: #f8fafc; }
+    .item-query {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.81rem; color: #cbd5e1; word-break: break-all; line-height: 1.42;
+    }
+    .item-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
+    .btn-xs {
+      width: auto; min-height: 31px; padding: 4px 10px; font-size: 0.76rem;
+      border-radius: 6px; background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+    }
+    .pm-section .btn-xs { background: #0f172a; }
+    .btn-xs:hover { border-color: #38bdf8; color: #fff; }
+    .btn-xs.run { background: #0284c722; color: #38bdf8; border-color: #0284c755; }
+    .btn-xs.run:hover { background: #0284c7; color: #fff; }
+    .btn-xs.del:hover { border-color: #ef4444; color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- KARTU 1: PENCARIAN UTAMA -->
+    <div class="card">
+      <div class="header">
+        <div class="title-group">
+          <h1>Custom Query Finder</h1>
+          <span class="badge-ver">v2.3 PWA</span>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="togglePmBtn" class="btn-header">⚙ Kelola Preset</button>
+          <button type="button" id="installBtn" class="btn-install">⬇ Pasang</button>
+        </div>
+      </div>
+
+      <div id="offlineBanner" class="offline-banner">
+        <strong>Mode Offline:</strong> Kamu tetap bisa merakit kueri, mengelola preset, dan backup JSON. Sambungkan internet saat siap membuka hasil pencarian.
+      </div>
+      <p class="sub">Kueri ringkas bebas sintaks usang dengan adaptasi otomatis lintas mesin pencari.</p>
+
+      <label for="keyword">Kata Kunci Utama</label>
+      <input type="text" id="keyword" placeholder="Contoh: avengers, panoramic radiography, dataset..." autocomplete="off">
+
+      <div class="row-2">
+        <div>
+          <label for="preset">Template Dork Aktif</label>
+          <select id="preset"></select>
+        </div>
+        <div>
+          <label for="engine">Mesin Pencari Utama</label>
+          <select id="engine"></select>
+        </div>
+      </div>
+
+      <div class="row-3">
+        <div>
+          <label for="kwMode">Mode Kata Kunci</label>
+          <select id="kwMode">
+            <option value="exact">Frasa Persis ("...")</option>
+            <option value="free">Bebas (Tanpa Kutip)</option>
+          </select>
+        </div>
+        <div>
+          <label for="yearFilter">Filter Kesegaran</label>
+          <select id="yearFilter">
+            <option value="template">Ikuti Template</option>
+            <option value="none">Tanpa Filter Tahun</option>
+            <option value="2022">Setelah 2022</option>
+            <option value="2024">Setelah 2024</option>
+            <option value="2025">Setelah 2025</option>
+            <option value="2026">Setelah 2026</option>
+          </select>
+        </div>
+        <div>
+          <label class="check-wrap" title="Tambahkan -inurl:htm -inurl:html (diabaikan otomatis di Yandex)">
+            <input type="checkbox" id="noStatic">
+            <span>Buang HTML Statis</span>
+          </label>
+        </div>
+      </div>
+
+      <label for="extra">Operator Tambahan (Opsional)</label>
+      <input type="text" id="extra" placeholder='Contoh: "1080p", "3rd edition", site:ugm.ac.id' autocomplete="off">
+
+      <div class="preview-header">
+        <label for="preview">Kueri Akhir (Bisa Diedit Manual)</label>
+        <div class="meta-badges">
+          <button type="button" class="btn-link" id="resetEditBtn">Reset Otomatis</button>
+          <span id="wordCount" class="counter">0 / 32 kata</span>
+        </div>
+      </div>
+      <textarea id="preview" placeholder="Ketik kata kunci untuk merakit kueri..."></textarea>
+      <div id="adaptNote" class="adapt-note"></div>
+
+      <div class="multi-box">
+        <div class="multi-title">
+          Target untuk <strong>Cari di Semua Engine</strong> (sintaks otomatis disesuaikan tiap tab):
+        </div>
+        <div id="enginePills" class="engine-pills"></div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-primary" id="searchBtn">Cari di Google</button>
+        <button type="button" class="btn-multi" id="searchAllBtn">Cari di Semua Engine (3)</button>
+        <button type="button" class="btn-secondary" id="copyBtn">Salin Kueri</button>
+      </div>
+
+      <div id="popupAlert" class="popup-alert"></div>
+    </div>
+
+    <!-- KARTU 2: PENGELOLA PRESET KUSTOM & BACKUP/RESTORE JSON -->
+    <div class="card" id="presetManagerCard">
+      <div class="section-header" style="margin-bottom: 4px;">
+        <div class="title-count">
+          <h2>Pengelola Preset Kustom</h2>
+          <span id="pmTotalCount" class="counter">0 preset</span>
+        </div>
+        <button type="button" class="btn-xs" id="closePmBtn">Tutup ✕</button>
+      </div>
+      <p class="sub" style="margin-bottom: 6px;">Tambah, ubah, hapus, atau sinkronkan preset antar HP Android dan Windows lewat file JSON.</p>
+
+      <div id="pmStatus" class="status-msg"></div>
+
+      <!-- Form Tambah / Edit -->
+      <div class="pm-section">
+        <h3 id="pmFormTitle">Tambah Preset Baru</h3>
+        <input type="hidden" id="pmEditId">
+
+        <div class="row-2-eq">
+          <div>
+            <label for="pmGroup" style="margin-top:0;">Grup / Kategori</label>
+            <input type="text" id="pmGroup" list="pmGroupList" placeholder="Contoh: Riset Akademik, Video, Kustom">
+            <datalist id="pmGroupList"></datalist>
+          </div>
+          <div>
+            <label for="pmName" style="margin-top:0;">Nama Preset</label>
+            <input type="text" id="pmName" placeholder="Contoh: Jurnal Radiologi PDF (2023+)">
+          </div>
+        </div>
+
+        <label for="pmPattern">Pola Dork</label>
+        <textarea id="pmPattern" placeholder='Contoh: intitle:"index of" "parent directory" {kw} (pdf|epub)'></textarea>
+
+        <div class="pm-token-bar">
+          <span>Sisipkan cepat:</span>
+          <button type="button" class="token-chip" data-token="{kw}">+ {kw}</button>
+          <button type="button" class="token-chip" data-token="{kw_url}">+ {kw_url}</button>
+          <span>({kw} = kata kunci, {kw_url} = untuk inurl:)</span>
+        </div>
+        <div id="pmSample" class="pm-live-sample"></div>
+
+        <div class="actions" style="margin-top: 12px;">
+          <button type="button" class="btn-primary" id="pmSaveBtn">Simpan Preset</button>
+          <button type="button" class="btn-secondary" id="pmCancelBtn" style="display:none;">Batal Edit</button>
+        </div>
+      </div>
+
+      <!-- Backup & Restore JSON -->
+      <div class="pm-section">
+        <h3>Backup &amp; Restore JSON (Android ⇄ Windows)</h3>
+        <div class="pm-io-grid">
+          <button type="button" class="btn-multi" id="pmExportBtn">⬇ Unduh Backup (.json)</button>
+          <button type="button" class="btn-primary" id="pmImportBtn">⬆ Restore dari JSON</button>
+          <button type="button" class="btn-secondary" id="pmCopyJsonBtn">Salin JSON</button>
+          <button type="button" class="btn-danger-ghost" id="pmResetDefaultBtn" style="flex:0.8;">↺ Pulihkan Bawaan</button>
+        </div>
+
+        <input type="file" id="pmFileInput" accept=".json,application/json,text/plain" style="display:none;">
+
+        <div class="pm-restore-opts">
+          <span><strong>Mode Restore:</strong></span>
+          <label><input type="radio" name="restoreMode" value="merge" checked> Gabungkan (Merge — aman)</label>
+          <label><input type="radio" name="restoreMode" value="replace"> Timpa Semua (Replace)</label>
+          <label style="margin-left:auto;"><input type="checkbox" id="pmIncludeHistory"> Sertakan riwayat di Backup</label>
+        </div>
+      </div>
+
+      <!-- Daftar Preset -->
+      <div class="pm-section">
+        <div class="pm-list-header">
+          <h3 style="margin:0;">Daftar Semua Preset</h3>
+          <input type="text" id="pmSearch" placeholder="Filter nama, grup, atau pola...">
+        </div>
+        <div id="pmList" class="pm-list"></div>
+      </div>
+    </div>
+
+    <!-- KARTU 3: RIWAYAT PENCARIAN -->
+    <div class="card">
+      <div class="section-header">
+        <div class="title-count">
+          <h2>Riwayat Pencarian Terakhir</h2>
+          <span id="historyCount" class="counter">0</span>
+        </div>
+        <button type="button" class="btn-danger-ghost" id="clearHistoryBtn" style="display:none;">Hapus Semua</button>
+      </div>
+      <div id="historyList" class="list-stack"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 0. REGISTRASI PWA (SERVICE WORKER, INSTALL & OFFLINE)
+    // =========================================================
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    let deferredPrompt = null;
+    const installBtn = document.getElementById("installBtn");
+
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.classList.add("show");
+    });
+
+    installBtn.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === "accepted") installBtn.classList.remove("show");
+      deferredPrompt = null;
+    });
+
+    window.addEventListener("appinstalled", () => {
+      installBtn.classList.remove("show");
+      deferredPrompt = null;
+    });
+
+    const offlineBanner = document.getElementById("offlineBanner");
+    function updateOnlineStatus() {
+      offlineBanner.classList.toggle("show", !navigator.onLine);
+    }
+    window.addEventListener("online", updateOnlineStatus);
+    window.addEventListener("offline", updateOnlineStatus);
+    updateOnlineStatus();
+
+    // =========================================================
+    // 1. PRESET BAWAAN & KONFIGURASI STORAGE
+    // =========================================================
+    const DEFAULT_PRESETS = [
+      {
+        id: "def-vid-std",
+        grup: "Open Directory — Video",
+        nama: "Video: Standar Cepat & Presisi",
+        pola: 'intitle:"index of" "parent directory" {kw} (mkv|mp4) -inurl:html',
+        builtin: true
+      },
+      {
+        id: "def-vid-fresh",
+        grup: "Open Directory — Video",
+        nama: "Video: Server Aktif (Anti-Link Mati)",
+        pola: 'intitle:"index of" "parent directory" {kw} (mkv|mp4) after:2024',
+        builtin: true
+      },
+      {
+        id: "def-vid-inurl",
+        grup: "Open Directory — Video",
+        nama: "Video: Nama Folder (inurl — Paling Akurat)",
+        pola: 'intitle:"index of" inurl:{kw_url} (mkv|mp4) -inurl:html',
+        builtin: true
+      },
+      {
+        id: "def-vid-cross",
+        grup: "Open Directory — Video",
+        nama: "Video: Lintas Server (Apache/Nginx/Caddy/rclone)",
+        pola: '(intitle:"index of" OR intitle:"directory listing for") {kw} (mkv|mp4)',
+        builtin: true
+      },
+      {
+        id: "def-book-dir",
+        grup: "E-Book, Buku Teks & Jurnal",
+        nama: "E-Book: Direktori Koleksi (PDF/EPUB/AZW3)",
+        pola: 'intitle:"index of" "parent directory" {kw} (pdf|epub|azw3)',
+        builtin: true
+      },
+      {
+        id: "def-book-direct",
+        grup: "E-Book, Buku Teks & Jurnal",
+        nama: "E-Book: File Langsung (Bebas Paywall/Spam)",
+        pola: '{kw} (filetype:pdf OR filetype:epub) -site:scribd.com -site:academia.edu -site:researchgate.net',
+        builtin: true
+      },
+      {
+        id: "def-acad-edu",
+        grup: "E-Book, Buku Teks & Jurnal",
+        nama: "Akademik & Resmi (.edu / .ac.id / .gov)",
+        pola: '{kw} filetype:pdf (site:.edu OR site:.ac.id OR site:.gov) after:2022',
+        builtin: true
+      },
+      {
+        id: "def-arch-data",
+        grup: "Arsip, Cloud & Repositori Modern",
+        nama: "Arsip & Dataset (ZIP/7Z/RAR/ISO/CSV)",
+        pola: 'intitle:"index of" "last modified" {kw} (zip|7z|rar|iso|csv)',
+        builtin: true
+      },
+      {
+        id: "def-gdrive",
+        grup: "Arsip, Cloud & Repositori Modern",
+        nama: "Google Drive: Folder Publik",
+        pola: 'site:drive.google.com/drive/folders {kw}',
+        builtin: true
+      },
+      {
+        id: "def-archive-org",
+        grup: "Arsip, Cloud & Repositori Modern",
+        nama: "Internet Archive (Buku, Audio, Video, ISO)",
+        pola: 'site:archive.org/details {kw}',
+        builtin: true
+      },
+      {
+        id: "def-github",
+        grup: "Arsip, Cloud & Repositori Modern",
+        nama: "GitHub: Repositori & Dokumen PDF",
+        pola: 'site:github.com {kw} (filetype:pdf OR inurl:awesome)',
+        builtin: true
+      },
+      {
+        id: "def-manual",
+        grup: "Lainnya",
+        nama: "Manual (Tanpa Template)",
+        pola: '{kw}',
+        builtin: true
+      }
+    ];
+
+    const MESIN_PENCARI = [
+      { id: "google",     nama: "Google",     url: "https://www.google.com/search?q=",      defaultMulti: true  },
+      { id: "yandex",     nama: "Yandex",     url: "https://yandex.com/search/?text=",      defaultMulti: true  },
+      { id: "duckduckgo", nama: "DuckDuckGo", url: "https://duckduckgo.com/?q=",            defaultMulti: true  },
+      { id: "startpage",  nama: "Startpage",  url: "https://www.startpage.com/do/search?q=", defaultMulti: false }
+    ];
+
+    const STORAGE_PRESETS_KEY = "cqf_v2_presets";
+    const STORAGE_HISTORY_KEY = "cqf_v2_history";
+    const STORAGE_MULTI_KEY   = "cqf_v2_multi_engines";
+    const MAX_HISTORY_ITEMS   = 20;
+
+    // --- Elemen DOM Utama ---
+    const keywordEl       = document.getElementById("keyword");
+    const presetEl        = document.getElementById("preset");
+    const engineEl        = document.getElementById("engine");
+    const kwModeEl        = document.getElementById("kwMode");
+    const yearFilterEl    = document.getElementById("yearFilter");
+    const noStaticEl      = document.getElementById("noStatic");
+    const extraEl         = document.getElementById("extra");
+    const previewEl       = document.getElementById("preview");
+    const wordCountEl     = document.getElementById("wordCount");
+    const adaptNoteEl     = document.getElementById("adaptNote");
+    const resetEditBtn    = document.getElementById("resetEditBtn");
+    const enginePillsEl   = document.getElementById("enginePills");
+    const searchBtn       = document.getElementById("searchBtn");
+    const searchAllBtn    = document.getElementById("searchAllBtn");
+    const copyBtn         = document.getElementById("copyBtn");
+    const popupAlertEl    = document.getElementById("popupAlert");
+    const historyListEl   = document.getElementById("historyList");
+    const historyCountEl  = document.getElementById("historyCount");
+    const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+    // --- Elemen DOM Pengelola Preset ---
+    const togglePmBtn       = document.getElementById("togglePmBtn");
+    const closePmBtn        = document.getElementById("closePmBtn");
+    const presetManagerCard = document.getElementById("presetManagerCard");
+    const pmTotalCountEl    = document.getElementById("pmTotalCount");
+    const pmStatusEl        = document.getElementById("pmStatus");
+    const pmFormTitleEl     = document.getElementById("pmFormTitle");
+    const pmEditIdEl        = document.getElementById("pmEditId");
+    const pmGroupEl         = document.getElementById("pmGroup");
+    const pmGroupListEl     = document.getElementById("pmGroupList");
+    const pmNameEl          = document.getElementById("pmName");
+    const pmPatternEl       = document.getElementById("pmPattern");
+    const pmSampleEl        = document.getElementById("pmSample");
+    const pmSaveBtn         = document.getElementById("pmSaveBtn");
+    const pmCancelBtn       = document.getElementById("pmCancelBtn");
+    const pmExportBtn       = document.getElementById("pmExportBtn");
+    const pmImportBtn       = document.getElementById("pmImportBtn");
+    const pmCopyJsonBtn     = document.getElementById("pmCopyJsonBtn");
+    const pmResetDefaultBtn = document.getElementById("pmResetDefaultBtn");
+    const pmFileInput       = document.getElementById("pmFileInput");
+    const pmIncludeHistory  = document.getElementById("pmIncludeHistory");
+    const pmSearchEl        = document.getElementById("pmSearch");
+    const pmListEl          = document.getElementById("pmList");
+
+    let isManualEdit = false;
+    let statusTimer = null;
+
+    // =========================================================
+    // 2. PENYIMPANAN & MANAJEMEN PRESET
+    // =========================================================
+    function cloneDefaults() {
+      return DEFAULT_PRESETS.map(p => ({ ...p }));
+    }
+
+    function buatIdKustom() {
+      return "cst-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+    }
+
+    function muatPresets() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_PRESETS_KEY));
+        if (Array.isArray(raw) && raw.length > 0) {
+          const valid = raw
+            .filter(p => p && typeof p.nama === "string" && typeof p.pola === "string" && p.nama.trim() && p.pola.trim())
+            .map(p => ({
+              id: typeof p.id === "string" && p.id.trim() ? p.id.trim() : buatIdKustom(),
+              grup: typeof p.grup === "string" && p.grup.trim() ? p.grup.trim() : "Preset Kustom",
+              nama: p.nama.trim(),
+              pola: p.pola.trim(),
+              builtin: Boolean(p.builtin)
+            }));
+          if (valid.length > 0) return valid;
+        }
+      } catch (_) {}
+      const awal = cloneDefaults();
+      localStorage.setItem(STORAGE_PRESETS_KEY, JSON.stringify(awal));
+      return awal;
+    }
+
+    let daftarPresets = muatPresets();
+
+    function simpanPresets() {
+      localStorage.setItem(STORAGE_PRESETS_KEY, JSON.stringify(daftarPresets));
+    }
+
+    function getActivePreset() {
+      return daftarPresets.find(p => p.id === presetEl.value) || daftarPresets[0];
+    }
+
+    function renderPresetDropdown(keepId) {
+      const selectedBefore = keepId || presetEl.value;
+      presetEl.innerHTML = "";
+      const grupMap = new Map();
+
+      daftarPresets.forEach(item => {
+        const labelGrup = item.grup || "Preset Kustom";
+        if (!grupMap.has(labelGrup)) {
+          const og = document.createElement("optgroup");
+          og.label = labelGrup;
+          grupMap.set(labelGrup, og);
+          presetEl.appendChild(og);
+        }
+        grupMap.get(labelGrup).appendChild(new Option(item.nama, item.id));
+      });
+
+      if (daftarPresets.some(p => p.id === selectedBefore)) {
+        presetEl.value = selectedBefore;
+      } else if (daftarPresets.length > 0) {
+        presetEl.value = daftarPresets[0].id;
+      }
+
+      pmGroupListEl.innerHTML = "";
+      [...grupMap.keys()].forEach(g => {
+        const opt = document.createElement("option");
+        opt.value = g;
+        pmGroupListEl.appendChild(opt);
+      });
+    }
+
+    function tampilkanStatusPm(pesan, tipe = "ok") {
+      clearTimeout(statusTimer);
+      pmStatusEl.textContent = pesan;
+      pmStatusEl.className = `status-msg show ${tipe}`;
+      statusTimer = setTimeout(() => pmStatusEl.classList.remove("show"), 5500);
+    }
+
+    function updatePmSample() {
+      const pola = pmPatternEl.value.trim();
+      if (!pola) {
+        pmSampleEl.textContent = "";
+        return;
+      }
+      const contoh = pola
+        .replaceAll("{kw}", '"contoh topik"')
+        .replaceAll("{kw_url}", '"contoh topik"');
+      pmSampleEl.innerHTML = "Pratinjau contoh: ";
+      const sp = document.createElement("span");
+      sp.textContent = contoh;
+      pmSampleEl.appendChild(sp);
+    }
+
+    function resetFormPm() {
+      pmEditIdEl.value = "";
+      pmGroupEl.value = "";
+      pmNameEl.value = "";
+      pmPatternEl.value = "";
+      pmFormTitleEl.textContent = "Tambah Preset Baru";
+      pmSaveBtn.textContent = "Simpan Preset";
+      pmCancelBtn.style.display = "none";
+      updatePmSample();
+    }
+
+    function mulaiEditPreset(item) {
+      pmEditIdEl.value = item.id;
+      pmGroupEl.value = item.grup;
+      pmNameEl.value = item.nama;
+      pmPatternEl.value = item.pola;
+      pmFormTitleEl.textContent = `Edit Preset: ${item.nama}`;
+      pmSaveBtn.textContent = "Simpan Perubahan";
+      pmCancelBtn.style.display = "inline-block";
+      updatePmSample();
+      presetManagerCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      pmNameEl.focus();
+    }
+
+    function simpanFormPm() {
+      const grup = pmGroupEl.value.trim() || "Preset Kustom";
+      const nama = pmNameEl.value.trim();
+      const pola = pmPatternEl.value.trim();
+      const editId = pmEditIdEl.value.trim();
+
+      if (!nama) {
+        tampilkanStatusPm("Nama preset wajib diisi.", "err");
+        pmNameEl.focus();
+        return;
+      }
+      if (!pola) {
+        tampilkanStatusPm("Pola dork tidak boleh kosong.", "err");
+        pmPatternEl.focus();
+        return;
+      }
+
+      if (editId) {
+        const idx = daftarPresets.findIndex(p => p.id === editId);
+        if (idx !== -1) {
+          daftarPresets[idx] = {
+            ...daftarPresets[idx],
+            grup,
+            nama,
+            pola
+          };
+          simpanPresets();
+          renderPresetDropdown(editId);
+          renderPmList();
+          updatePreview();
+          resetFormPm();
+          tampilkanStatusPm(`Preset "${nama}" berhasil diperbarui.`, "ok");
+          return;
+        }
+      }
+
+      const baru = {
+        id: buatIdKustom(),
+        grup,
+        nama,
+        pola,
+        builtin: false
+      };
+      daftarPresets.unshift(baru);
+      simpanPresets();
+      renderPresetDropdown(baru.id);
+      renderPmList();
+      updatePreview();
+      resetFormPm();
+      tampilkanStatusPm(`Preset baru "${nama}" ditambahkan dan langsung dipilih.`, "ok");
+    }
+
+    function duplikatPreset(item) {
+      const salinan = {
+        id: buatIdKustom(),
+        grup: item.grup,
+        nama: `${item.nama} (Salinan)`,
+        pola: item.pola,
+        builtin: false
+      };
+      const idx = daftarPresets.findIndex(p => p.id === item.id);
+      daftarPresets.splice(idx + 1, 0, salinan);
+      simpanPresets();
+      renderPresetDropdown(salinan.id);
+      renderPmList();
+      mulaiEditPreset(salinan);
+      tampilkanStatusPm("Preset diduplikat. Silakan sesuaikan lalu klik Simpan Perubahan.", "info");
+    }
+
+    function hapusPreset(item) {
+      if (daftarPresets.length <= 1) {
+        tampilkanStatusPm("Minimal harus ada 1 preset tersisa.", "err");
+        return;
+      }
+      if (!confirm(`Hapus preset "${item.nama}"?`)) return;
+
+      daftarPresets = daftarPresets.filter(p => p.id !== item.id);
+      simpanPresets();
+      if (pmEditIdEl.value === item.id) resetFormPm();
+      renderPresetDropdown();
+      renderPmList();
+      updatePreview();
+      tampilkanStatusPm(`Preset "${item.nama}" dihapus.`, "info");
+    }
+
+    function pulihkanPresetBawaan() {
+      const ok = confirm(
+        "Pulihkan 12 preset bawaan ke setelan awal?\n\nPreset kustom buatanmu TIDAK akan dihapus."
+      );
+      if (!ok) return;
+
+      const kustomSaja = daftarPresets.filter(p => !p.builtin && !DEFAULT_PRESETS.some(d => d.id === p.id));
+      daftarPresets = [...cloneDefaults(), ...kustomSaja];
+      simpanPresets();
+      renderPresetDropdown();
+      renderPmList();
+      updatePreview();
+      resetFormPm();
+      tampilkanStatusPm(`12 preset bawaan dipulihkan (${kustomSaja.length} preset kustom tetap aman).`, "ok");
+    }
+
+    function renderPmList() {
+      const filter = pmSearchEl.value.trim().toLowerCase();
+      pmTotalCountEl.textContent = `${daftarPresets.length} preset`;
+      pmListEl.innerHTML = "";
+
+      const hasil = daftarPresets.filter(p => {
+        if (!filter) return true;
+        return (
+          p.nama.toLowerCase().includes(filter) ||
+          p.grup.toLowerCase().includes(filter) ||
+          p.pola.toLowerCase().includes(filter)
+        );
+      });
+
+      if (hasil.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-box";
+        empty.textContent = "Tidak ada preset yang cocok dengan filter.";
+        pmListEl.appendChild(empty);
+        return;
+      }
+
+      hasil.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "item-card";
+
+        const top = document.createElement("div");
+        top.className = "item-top";
+
+        const meta = document.createElement("div");
+        meta.className = "item-meta";
+
+        const tagGrup = document.createElement("span");
+        tagGrup.className = "tag";
+        tagGrup.textContent = item.grup;
+
+        const tagType = document.createElement("span");
+        tagType.className = "tag " + (item.builtin ? "engine" : "custom");
+        tagType.textContent = item.builtin ? "Bawaan" : "Kustom";
+
+        meta.append(tagGrup, tagType);
+
+        const acts = document.createElement("div");
+        acts.className = "item-actions";
+
+        const btnUse = document.createElement("button");
+        btnUse.type = "button";
+        btnUse.className = "btn-xs run";
+        btnUse.textContent = "Pakai";
+        btnUse.addEventListener("click", () => {
+          presetEl.value = item.id;
+          isManualEdit = false;
+          resetEditBtn.classList.remove("show");
+          updatePreview();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          keywordEl.focus();
+        });
+
+        const btnEdit = document.createElement("button");
+        btnEdit.type = "button";
+        btnEdit.className = "btn-xs";
+        btnEdit.textContent = "Edit";
+        btnEdit.addEventListener("click", () => mulaiEditPreset(item));
+
+        const btnDup = document.createElement("button");
+        btnDup.type = "button";
+        btnDup.className = "btn-xs";
+        btnDup.textContent = "Duplikat";
+        btnDup.addEventListener("click", () => duplikatPreset(item));
+
+        const btnDel = document.createElement("button");
+        btnDel.type = "button";
+        btnDel.className = "btn-xs del";
+        btnDel.textContent = "Hapus";
+        btnDel.addEventListener("click", () => hapusPreset(item));
+
+        acts.append(btnUse, btnEdit, btnDup, btnDel);
+        top.append(meta, acts);
+
+        const title = document.createElement("div");
+        title.className = "item-title";
+        title.textContent = item.nama;
+
+        const pola = document.createElement("div");
+        pola.className = "item-query";
+        pola.textContent = item.pola;
+
+        card.append(top, title, pola);
+        pmListEl.appendChild(card);
+      });
+    }
+
+    // =========================================================
+    // 3. BACKUP & RESTORE JSON (ANDROID ⇄ WINDOWS)
+    // =========================================================
+    function buatPayloadBackup() {
+      const payload = {
+        app: "Custom Query Finder",
+        version: "2.3",
+        exportedAt: new Date().toISOString(),
+        presets: daftarPresets
+      };
+      if (pmIncludeHistory.checked) {
+        payload.history = muatRiwayat();
+      }
+      return payload;
+    }
+
+    function unduhBackupJson() {
+      const payload = buatPayloadBackup();
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const blob = new Blob([jsonStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+
+      const tgl = new Date().toISOString().slice(0, 10);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `query-finder-backup-${tgl}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+      const extraInfo = payload.history ? ` + ${payload.history.length} riwayat` : "";
+      tampilkanStatusPm(`Backup berhasil diunduh (${daftarPresets.length} preset${extraInfo}).`, "ok");
+    }
+
+    function salinBackupJson() {
+      const jsonStr = JSON.stringify(buatPayloadBackup(), null, 2);
+      navigator.clipboard.writeText(jsonStr)
+        .then(() => tampilkanStatusPm("Data backup JSON disalin ke clipboard.", "ok"))
+        .catch(() => tampilkanStatusPm("Gagal menyalin ke clipboard. Gunakan tombol Unduh Backup (.json).", "err"));
+    }
+
+    function prosesFileRestore(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          const rawList = Array.isArray(parsed)
+            ? parsed
+            : (parsed && Array.isArray(parsed.presets) ? parsed.presets : null);
+
+          if (!rawList) {
+            tampilkanStatusPm("Format JSON tidak dikenali. Pastikan file berisi daftar preset yang valid.", "err");
+            return;
+          }
+
+          const kandidat = rawList
+            .filter(p => p && typeof p.nama === "string" && typeof p.pola === "string" && p.nama.trim() && p.pola.trim())
+            .map(p => ({
+              id: typeof p.id === "string" && p.id.trim() ? p.id.trim() : buatIdKustom(),
+              grup: typeof p.grup === "string" && p.grup.trim() ? p.grup.trim() : "Hasil Impor",
+              nama: p.nama.trim(),
+              pola: p.pola.trim(),
+              builtin: Boolean(p.builtin)
+            }));
+
+          if (kandidat.length === 0) {
+            tampilkanStatusPm("Tidak ditemukan preset valid di dalam file JSON.", "err");
+            return;
+          }
+
+          const mode = document.querySelector('input[name="restoreMode"]:checked')?.value || "merge";
+          const adaRiwayat = parsed && Array.isArray(parsed.history) && parsed.history.length > 0;
+
+          const pesanKonfirmasi = mode === "replace"
+            ? `Mode TIMPA SEMUA:\nSeluruh ${daftarPresets.length} preset saat ini akan diganti dengan ${kandidat.length} preset dari "${file.name}".` +
+              (adaRiwayat ? `\n(Riwayat pencarian dari file juga akan dipulihkan: ${parsed.history.length} item.)` : "") +
+              "\n\nLanjutkan?"
+            : `Mode GABUNGKAN (Merge):\nDitemukan ${kandidat.length} preset di "${file.name}". Preset yang sama akan dilewati, preset baru ditambahkan.` +
+              (adaRiwayat ? `\n(Ditemukan juga ${parsed.history.length} riwayat pencarian untuk digabungkan.)` : "") +
+              "\n\nLanjutkan?";
+
+          if (!confirm(pesanKonfirmasi)) return;
+
+          if (mode === "replace") {
+            daftarPresets = kandidat;
+            tampilkanStatusPm(`Restore selesai: ${kandidat.length} preset aktif sekarang berasal dari file backup.`, "ok");
+          } else {
+            let ditambah = 0;
+            let dilewati = 0;
+            kandidat.forEach(item => {
+              const duplikat = daftarPresets.some(
+                ex => ex.id === item.id || (ex.nama.toLowerCase() === item.nama.toLowerCase() && ex.pola === item.pola)
+              );
+              if (duplikat) {
+                dilewati++;
+              } else {
+                if (daftarPresets.some(ex => ex.id === item.id)) item.id = buatIdKustom();
+                daftarPresets.push(item);
+                ditambah++;
+              }
+            });
+            tampilkanStatusPm(`Merge selesai: ${ditambah} preset baru ditambahkan (${dilewati} duplikat dilewati).`, "ok");
+          }
+
+          if (adaRiwayat) {
+            if (mode === "replace") {
+              tulisRiwayat(parsed.history.slice(0, MAX_HISTORY_ITEMS));
+            } else {
+              const lama = muatRiwayat();
+              const gabung = [...parsed.history, ...lama];
+              const unik = [];
+              const seen = new Set();
+              for (const h of gabung) {
+                const key = `${h.queryPreview}::${(h.engineIds || []).join(",")}`;
+                if (!seen.has(key)) {
+                  seen.add(key);
+                  unik.push(h);
+                }
+                if (unik.length >= MAX_HISTORY_ITEMS) break;
+              }
+              tulisRiwayat(unik);
+            }
+            renderRiwayat();
+          }
+
+          simpanPresets();
+          renderPresetDropdown();
+          renderPmList();
+          updatePreview();
+        } catch (err) {
+          tampilkanStatusPm("File tidak bisa dibaca sebagai JSON valid. Periksa kembali file yang dipilih.", "err");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================
+    // 4. INISIALISASI ENGINE & MULTI-ENGINE
+    // =========================================================
+    MESIN_PENCARI.forEach((item, idx) => {
+      engineEl.add(new Option(item.nama, idx));
+    });
+
+    function muatPilihanMulti() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_MULTI_KEY));
+        if (Array.isArray(saved) && saved.length > 0) return new Set(saved);
+      } catch (_) {}
+      return new Set(MESIN_PENCARI.filter(e => e.defaultMulti).map(e => e.id));
+    }
+
+    let selectedMultiIds = muatPilihanMulti();
+
+    function renderEnginePills() {
+      enginePillsEl.innerHTML = "";
+      MESIN_PENCARI.forEach(eng => {
+        const checked = selectedMultiIds.has(eng.id);
+        const label = document.createElement("label");
+        label.className = "pill" + (checked ? " active" : "");
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = checked;
+        cb.value = eng.id;
+        cb.addEventListener("change", () => {
+          if (cb.checked) selectedMultiIds.add(eng.id);
+          else selectedMultiIds.delete(eng.id);
+          label.classList.toggle("active", cb.checked);
+          localStorage.setItem(STORAGE_MULTI_KEY, JSON.stringify([...selectedMultiIds]));
+          updateMultiBtnLabel();
+        });
+
+        const span = document.createElement("span");
+        span.textContent = eng.nama;
+        label.append(cb, span);
+        enginePillsEl.appendChild(label);
+      });
+      updateMultiBtnLabel();
+    }
+
+    function updateMultiBtnLabel() {
+      const count = selectedMultiIds.size;
+      searchAllBtn.textContent = count > 0
+        ? `Cari di Semua Engine (${count})`
+        : "Pilih Min. 1 Engine";
+      searchAllBtn.disabled = count === 0;
+    }
+
+    // =========================================================
+    // 5. ADAPTOR SINTAKS OTOMATIS
+    // =========================================================
+    function pecahNegasiGrup(str) {
+      return str.replace(/-inurl:\(([^)]+)\)/gi, (_, isi) => {
+        return isi
+          .split(/\s*\|\s*|\s+OR\s+/i)
+          .filter(Boolean)
+          .map(x => `-inurl:${x.trim()}`)
+          .join(" ");
+      });
+    }
+
+    function adaptasiSintaks(kueriAwal, engineId) {
+      let q = kueriAwal.trim();
+      const catatan = [];
+      if (!q) return { query: "", catatan };
+
+      if (engineId === "google") {
+        catatan.push("Sintaks native Google aktif (batas efektif 32 kata).");
+        return { query: q.replace(/\s+/g, " ").trim(), catatan };
+      }
+
+      if (engineId === "startpage") {
+        if (/-inurl:\(/i.test(q)) {
+          q = pecahNegasiGrup(q);
+          catatan.push("-inurl:(...) dipecah");
+        }
+        if (/\|/.test(q)) {
+          q = q.replace(/\s*\|\s*/g, " OR ");
+          catatan.push("| → OR");
+        }
+        if (catatan.length === 0) catatan.push("Kompatibel penuh dengan indeks Startpage.");
+      }
+
+      if (engineId === "duckduckgo") {
+        if (/-inurl:\(/i.test(q)) {
+          q = pecahNegasiGrup(q);
+          catatan.push("-inurl:(...) dipecah");
+        }
+        if (/\|/.test(q)) {
+          q = q.replace(/\s*\|\s*/g, " OR ");
+          catatan.push("| → OR");
+        }
+        if (/\bafter:\d{4}(?:-\d{2}-\d{2})?\b/i.test(q)) {
+          q = q.replace(/\bafter:\d{4}(?:-\d{2}-\d{2})?\b/gi, "");
+          catatan.push("after: dihapus (tidak didukung inline)");
+        }
+        if (catatan.length === 0) catatan.push("Sintaks disesuaikan untuk DuckDuckGo.");
+      }
+
+      if (engineId === "yandex") {
+        if (/\bintitle:/i.test(q)) {
+          q = q.replace(/\bintitle:/gi, "title:");
+          catatan.push("intitle: → title:");
+        }
+        if (/\bfiletype:/i.test(q)) {
+          q = q.replace(/\bfiletype:/gi, "mime:");
+          catatan.push("filetype: → mime:");
+        }
+        if (/\bafter:\d{4}(?:-\d{2}-\d{2})?\b/i.test(q)) {
+          q = q.replace(/\bafter:(\d{4})(?:-(\d{2})-(\d{2}))?\b/gi, (_, y, m, d) => {
+            return `date:>${y}${m || "01"}${d || "01"}`;
+          });
+          catatan.push("after: → date:>");
+        }
+        if (/-inurl:(?:\([^)]+\)|[^\s]+)/i.test(q)) {
+          q = q.replace(/-inurl:(?:\([^)]+\)|[^\s]+)/gi, "");
+          catatan.push("-inurl: dihapus");
+        }
+        if (/\binurl:/i.test(q)) {
+          q = q.replace(/\binurl:"([^"]+)"/gi, '"$1"');
+          q = q.replace(/\binurl:([^\s)]+)/gi, "url:*$1*");
+          catatan.push("inurl: → url:*...*");
+        }
+        if (/\bsite:\./i.test(q)) {
+          q = q.replace(/\bsite:\./gi, "site:");
+          catatan.push("site:.tld → site:tld");
+        }
+        if (/\s+OR\s+|\|/i.test(q)) {
+          q = q.replace(/\s+OR\s+/gi, " | ").replace(/\s*\|\s*/g, " | ");
+          catatan.push("OR → | berspasi");
+        }
+        if (catatan.length === 0) catatan.push("Siap dijalankan di Yandex.");
+      }
+
+      return { query: q.replace(/\s+/g, " ").trim(), catatan };
+    }
+
+    // =========================================================
+    // 6. PERAKITAN KUERI & EKSEKUSI PENCARIAN
+    // =========================================================
+    function rakitKueriDasar() {
+      const raw = keywordEl.value.trim();
+      const extra = extraEl.value.trim();
+      if (!raw && !extra) return "";
+
+      const kw = raw ? (kwModeEl.value === "exact" ? `"${raw}"` : raw) : "";
+      const kwUrl = raw ? (raw.includes(" ") ? `"${raw}"` : raw) : "";
+      const activePreset = getActivePreset();
+
+      let hasil = raw && activePreset
+        ? activePreset.pola.replaceAll("{kw}", kw).replaceAll("{kw_url}", kwUrl)
+        : "";
+
+      const yf = yearFilterEl.value;
+      if (yf === "none") {
+        hasil = hasil.replace(/\bafter:\d{4}(?:-\d{2}-\d{2})?\b/gi, "");
+      } else if (yf !== "template" && hasil) {
+        if (/\bafter:\d{4}(?:-\d{2}-\d{2})?\b/i.test(hasil)) {
+          hasil = hasil.replace(/\bafter:\d{4}(?:-\d{2}-\d{2})?\b/gi, `after:${yf}`);
+        } else {
+          hasil += ` after:${yf}`;
+        }
+      }
+
+      if (noStaticEl.checked && hasil) {
+        if (!/-inurl:htm\b/i.test(hasil)) hasil += " -inurl:htm";
+        if (!/-inurl:html\b/i.test(hasil)) hasil += " -inurl:html";
+      }
+
+      if (extra) hasil = hasil ? `${hasil} ${extra}` : extra;
+      return hasil.replace(/\s+/g, " ").trim();
+    }
+
+    function hitungToken(str) {
+      if (!str.trim()) return 0;
+      return str.trim().split(/[\s|()]+/).filter(Boolean).length;
+    }
+
+    function updateCounter(teks) {
+      const jumlah = hitungToken(teks);
+      const engineId = MESIN_PENCARI[engineEl.value].id;
+      wordCountEl.textContent = engineId === "google"
+        ? `${jumlah} / 32 kata`
+        : `${jumlah} kata`;
+      wordCountEl.className = "counter";
+      if (engineId === "google") {
+        if (jumlah > 32) wordCountEl.classList.add("over");
+        else if (jumlah >= 25) wordCountEl.classList.add("warn");
+      }
+    }
+
+    function updatePreview() {
+      const engine = MESIN_PENCARI[engineEl.value];
+      const dasar = rakitKueriDasar();
+      const { query, catatan } = adaptasiSintaks(dasar, engine.id);
+
+      if (!isManualEdit) previewEl.value = query;
+
+      updateCounter(previewEl.value);
+      searchBtn.textContent = `Cari di ${engine.nama}`;
+
+      if (!dasar && !previewEl.value) {
+        adaptNoteEl.innerHTML = "";
+      } else if (isManualEdit) {
+        adaptNoteEl.innerHTML = `<strong>Mode edit manual aktif:</strong> ketuk "Reset Otomatis" untuk kembali ke rakitan template.`;
+      } else {
+        adaptNoteEl.innerHTML = `<strong>Adaptasi ${engine.nama}:</strong> ${catatan.join(" • ")}`;
+      }
+    }
+
+    function bukaTabAman(url) {
+      const win = window.open(url, "_blank");
+      if (win) {
+        try { win.opener = null; } catch (_) {}
+        return true;
+      }
+      return false;
+    }
+
+    function tampilkanPeringatanPopup(terblokir) {
+      popupAlertEl.innerHTML = "";
+      if (terblokir.length === 0) {
+        popupAlertEl.classList.remove("show");
+        return;
+      }
+
+      const info = document.createElement("div");
+      info.innerHTML = `<strong>Browser memblokir ${terblokir.length} tab tambahan.</strong> Ketuk tautan di bawah untuk membukanya, atau pilih <em>Selalu tampilkan / Always allow pop-ups</em> agar multi-tab langsung terbuka:`;
+
+      const linksWrap = document.createElement("div");
+      linksWrap.className = "popup-links";
+      terblokir.forEach(item => {
+        const a = document.createElement("a");
+        a.href = item.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = `Buka ${item.nama} ↗`;
+        linksWrap.appendChild(a);
+      });
+
+      popupAlertEl.append(info, linksWrap);
+      popupAlertEl.classList.add("show");
+    }
+
+    function jalankanPencarianTunggal() {
+      const kueri = previewEl.value.trim();
+      if (!kueri) { keywordEl.focus(); return; }
+      popupAlertEl.classList.remove("show");
+
+      const engine = MESIN_PENCARI[engineEl.value];
+      const url = engine.url + encodeURIComponent(kueri);
+      if (!bukaTabAman(url)) tampilkanPeringatanPopup([{ nama: engine.nama, url }]);
+
+      simpanRiwayat({
+        mode: "single",
+        engineIds: [engine.id],
+        queryBase: isManualEdit ? kueri : rakitKueriDasar(),
+        queryPreview: kueri
+      });
+    }
+
+    function jalankanPencarianSemua() {
+      const kueriPreview = previewEl.value.trim();
+      const kueriDasar = isManualEdit ? kueriPreview : rakitKueriDasar();
+      if (!kueriDasar) { keywordEl.focus(); return; }
+
+      const targetEngines = MESIN_PENCARI.filter(e => selectedMultiIds.has(e.id));
+      if (targetEngines.length === 0) return;
+
+      const terblokir = [];
+      const activeEngineId = MESIN_PENCARI[engineEl.value].id;
+
+      targetEngines.forEach(eng => {
+        const qFinal = (isManualEdit && eng.id === activeEngineId)
+          ? kueriPreview
+          : adaptasiSintaks(kueriDasar, eng.id).query;
+        const url = eng.url + encodeURIComponent(qFinal);
+        if (!bukaTabAman(url)) terblokir.push({ nama: eng.nama, url });
+      });
+
+      tampilkanPeringatanPopup(terblokir);
+
+      simpanRiwayat({
+        mode: "multi",
+        engineIds: targetEngines.map(e => e.id),
+        queryBase: kueriDasar,
+        queryPreview: kueriDasar
+      });
+    }
+
+    // =========================================================
+    // 7. RIWAYAT PENCARIAN (LOCALSTORAGE)
+    // =========================================================
+    function muatRiwayat() {
+      try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_HISTORY_KEY));
+        return Array.isArray(data) ? data : [];
+      } catch (_) { return []; }
+    }
+
+    function tulisRiwayat(list) {
+      localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(list));
+    }
+
+    function simpanRiwayat({ mode, engineIds, queryBase, queryPreview }) {
+      const list = muatRiwayat();
+      const activePreset = getActivePreset();
+      const item = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        ts: Date.now(),
+        mode,
+        engineIds,
+        keyword: keywordEl.value.trim(),
+        presetId: activePreset?.id || "",
+        presetNama: activePreset?.nama || "Manual",
+        engineIdx: Number(engineEl.value),
+        kwMode: kwModeEl.value,
+        yearFilter: yearFilterEl.value,
+        noStatic: noStaticEl.checked,
+        extra: extraEl.value.trim(),
+        isManual: isManualEdit,
+        queryBase,
+        queryPreview
+      };
+
+      const engineKey = engineIds.join(",");
+      const filtered = list.filter(x =>
+        !(x.queryPreview === item.queryPreview && (x.engineIds || []).join(",") === engineKey)
+      );
+      filtered.unshift(item);
+      if (filtered.length > MAX_HISTORY_ITEMS) filtered.length = MAX_HISTORY_ITEMS;
+
+      tulisRiwayat(filtered);
+      renderRiwayat();
+    }
+
+    function formatWaktu(ts) {
+      const d = new Date(ts);
+      const jam = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      if (d.toDateString() === new Date().toDateString()) return `Hari ini, ${jam}`;
+      return `${d.toLocaleDateString("id-ID", { day: "numeric", month: "short" })}, ${jam}`;
+    }
+
+    function pulihkanItemRiwayat(item) {
+      keywordEl.value = item.keyword || "";
+
+      if (item.presetId && daftarPresets.some(p => p.id === item.presetId)) {
+        presetEl.value = item.presetId;
+      } else if (typeof item.presetIdx === "number" && daftarPresets[item.presetIdx]) {
+        presetEl.value = daftarPresets[item.presetIdx].id;
+      } else if (daftarPresets.length > 0) {
+        presetEl.value = daftarPresets[0].id;
+      }
+
+      engineEl.value     = item.engineIdx < MESIN_PENCARI.length ? item.engineIdx : 0;
+      kwModeEl.value     = item.kwMode || "exact";
+      yearFilterEl.value = item.yearFilter || "template";
+      noStaticEl.checked = Boolean(item.noStatic);
+      extraEl.value      = item.extra || "";
+
+      if (item.isManual) {
+        isManualEdit = true;
+        previewEl.value = item.queryPreview;
+        resetEditBtn.classList.add("show");
+      } else {
+        isManualEdit = false;
+        resetEditBtn.classList.remove("show");
+      }
+
+      updatePreview();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      keywordEl.focus();
+    }
+
+    function jalankanUlangItem(item) {
+      popupAlertEl.classList.remove("show");
+      const terblokir = [];
+      const targets = MESIN_PENCARI.filter(e => (item.engineIds || []).includes(e.id));
+      const daftarTarget = targets.length > 0 ? targets : [MESIN_PENCARI[0]];
+
+      daftarTarget.forEach(eng => {
+        const q = item.mode === "single"
+          ? item.queryPreview
+          : adaptasiSintaks(item.queryBase || item.queryPreview, eng.id).query;
+        const url = eng.url + encodeURIComponent(q);
+        if (!bukaTabAman(url)) terblokir.push({ nama: eng.nama, url });
+      });
+
+      tampilkanPeringatanPopup(terblokir);
+    }
+
+    function hapusSatuRiwayat(id) {
+      tulisRiwayat(muatRiwayat().filter(x => x.id !== id));
+      renderRiwayat();
+    }
+
+    function renderRiwayat() {
+      const list = muatRiwayat();
+      historyCountEl.textContent = String(list.length);
+      clearHistoryBtn.style.display = list.length > 0 ? "inline-block" : "none";
+      historyListEl.innerHTML = "";
+
+      if (list.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-box";
+        empty.textContent = "Belum ada riwayat. Pencarian terakhir akan tersimpan otomatis di perangkat ini (maks. 20 item).";
+        historyListEl.appendChild(empty);
+        return;
+      }
+
+      list.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "item-card";
+
+        const top = document.createElement("div");
+        top.className = "item-top";
+
+        const meta = document.createElement("div");
+        meta.className = "item-meta";
+
+        const namaEngines = (item.engineIds || [])
+          .map(id => MESIN_PENCARI.find(e => e.id === id)?.nama || id)
+          .join(" + ");
+
+        const tagEngine = document.createElement("span");
+        tagEngine.className = "tag " + (item.mode === "multi" ? "multi" : "engine");
+        tagEngine.textContent = item.mode === "multi" ? `Multi: ${namaEngines}` : namaEngines;
+
+        const tagPreset = document.createElement("span");
+        tagPreset.className = "tag";
+        tagPreset.textContent = item.isManual ? "Edit Manual" : item.presetNama;
+
+        const tagTime = document.createElement("span");
+        tagTime.className = "tag time";
+        tagTime.textContent = formatWaktu(item.ts);
+
+        meta.append(tagEngine, tagPreset, tagTime);
+
+        const acts = document.createElement("div");
+        acts.className = "item-actions";
+
+        const btnLoad = document.createElement("button");
+        btnLoad.type = "button";
+        btnLoad.className = "btn-xs";
+        btnLoad.textContent = "Muat";
+        btnLoad.addEventListener("click", () => pulihkanItemRiwayat(item));
+
+        const btnRun = document.createElement("button");
+        btnRun.type = "button";
+        btnRun.className = "btn-xs run";
+        btnRun.textContent = "Buka ↗";
+        btnRun.addEventListener("click", () => jalankanUlangItem(item));
+
+        const btnDel = document.createElement("button");
+        btnDel.type = "button";
+        btnDel.className = "btn-xs del";
+        btnDel.textContent = "×";
+        btnDel.addEventListener("click", () => hapusSatuRiwayat(item.id));
+
+        acts.append(btnLoad, btnRun, btnDel);
+        top.append(meta, acts);
+
+        const qText = document.createElement("div");
+        qText.className = "item-query";
+        qText.textContent = item.queryPreview;
+
+        card.append(top, qText);
+        historyListEl.appendChild(card);
+      });
+    }
+
+    // =========================================================
+    // 8. EVENT LISTENERS
+    // =========================================================
+    [keywordEl, presetEl, engineEl, kwModeEl, yearFilterEl, noStaticEl, extraEl].forEach(el => {
+      el.addEventListener("input", () => { isManualEdit = false; resetEditBtn.classList.remove("show"); updatePreview(); });
+      el.addEventListener("change", () => { isManualEdit = false; resetEditBtn.classList.remove("show"); updatePreview(); });
+    });
+
+    previewEl.addEventListener("input", () => {
+      isManualEdit = true;
+      resetEditBtn.classList.add("show");
+      updateCounter(previewEl.value);
+      adaptNoteEl.innerHTML = `<strong>Mode edit manual aktif:</strong> ketuk "Reset Otomatis" untuk kembali ke rakitan template.`;
+    });
+
+    resetEditBtn.addEventListener("click", () => {
+      isManualEdit = false;
+      resetEditBtn.classList.remove("show");
+      updatePreview();
+    });
+
+    [keywordEl, extraEl].forEach(el => {
+      el.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          if (e.shiftKey) jalankanPencarianSemua();
+          else jalankanPencarianTunggal();
+        }
+      });
+    });
+
+    previewEl.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") jalankanPencarianTunggal();
+    });
+
+    searchBtn.addEventListener("click", jalankanPencarianTunggal);
+    searchAllBtn.addEventListener("click", jalankanPencarianSemua);
+
+    copyBtn.addEventListener("click", () => {
+      const kueri = previewEl.value.trim();
+      if (!kueri) return;
+      navigator.clipboard.writeText(kueri);
+      copyBtn.textContent = "Tersalin!";
+      setTimeout(() => copyBtn.textContent = "Salin Kueri", 1400);
+    });
+
+    clearHistoryBtn.addEventListener("click", () => {
+      if (!confirm("Hapus seluruh riwayat pencarian?")) return;
+      localStorage.removeItem(STORAGE_HISTORY_KEY);
+      renderRiwayat();
+    });
+
+    function togglePresetManager(forceState) {
+      const next = typeof forceState === "boolean"
+        ? forceState
+        : !presetManagerCard.classList.contains("open");
+      presetManagerCard.classList.toggle("open", next);
+      togglePmBtn.classList.toggle("active", next);
+      if (next) {
+        renderPmList();
+        presetManagerCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    togglePmBtn.addEventListener("click", () => togglePresetManager());
+    closePmBtn.addEventListener("click", () => togglePresetManager(false));
+
+    pmPatternEl.addEventListener("input", updatePmSample);
+    pmSaveBtn.addEventListener("click", simpanFormPm);
+    pmCancelBtn.addEventListener("click", resetFormPm);
+    pmSearchEl.addEventListener("input", renderPmList);
+
+    document.querySelectorAll(".token-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const token = btn.dataset.token;
+        const start = pmPatternEl.selectionStart ?? pmPatternEl.value.length;
+        const end = pmPatternEl.selectionEnd ?? pmPatternEl.value.length;
+        const before = pmPatternEl.value.slice(0, start);
+        const after = pmPatternEl.value.slice(end);
+        const needSpace = before && !before.endsWith(" ") && !before.endsWith(":") ? " " : "";
+        pmPatternEl.value = before + needSpace + token + after;
+        const nextPos = (before + needSpace + token).length;
+        pmPatternEl.focus();
+        pmPatternEl.setSelectionRange(nextPos, nextPos);
+        updatePmSample();
+      });
+    });
+
+    pmExportBtn.addEventListener("click", unduhBackupJson);
+    pmCopyJsonBtn.addEventListener("click", salinBackupJson);
+    pmResetDefaultBtn.addEventListener("click", pulihkanPresetBawaan);
+
+    pmImportBtn.addEventListener("click", () => {
+      pmFileInput.value = "";
+      pmFileInput.click();
+    });
+
+    pmFileInput.addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      if (file) prosesFileRestore(file);
+    });
+
+    // Inisialisasi Awal
+    renderPresetDropdown();
+    renderEnginePills();
+    updatePreview();
+    renderRiwayat();
+  </script>
+</body>
+</html>

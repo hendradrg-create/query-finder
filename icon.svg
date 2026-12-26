@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0f172a"/>
+  <rect x="36" y="36" width="440" height="440" rx="84" fill="#1e293b"/>
+  <!-- Ikon Folder -->
+  <path d="M112 168c0-20 16-36 36-36h76l28 32h112c20 0 36 16 36 36v148c0 20-16 36-36 36H148c-20 0-36-16-36-36V168z" fill="#00B5E2"/>
+  <path d="M112 204h288v144c0 20-16 36-36 36H148c-20 0-36-16-36-36V204z" fill="#0284c7"/>
+  <!-- Kaca Pembesar -->
+  <circle cx="248" cy="268" r="64" fill="#0f172a" stroke="#FFC72C" stroke-width="24"/>
+  <line x1="296" y1="316" x2="356" y2="376" stroke="#FFC72C" stroke-width="28" stroke-linecap="round"/>
+</svg>
